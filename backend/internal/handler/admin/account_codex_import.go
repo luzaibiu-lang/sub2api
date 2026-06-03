@@ -808,11 +808,9 @@ func buildCodexIdentityKeys(accountID, userID, email, accessToken string) []stri
 	userID = strings.TrimSpace(userID)
 	if accountID != "" {
 		keys = append(keys, "account:"+accountID)
-	}
-	if userID != "" {
+	} else if userID != "" {
 		keys = append(keys, "user:"+userID)
-	}
-	if accountID == "" && userID == "" {
+	} else {
 		if email = strings.ToLower(strings.TrimSpace(email)); email != "" {
 			keys = append(keys, "email:"+email)
 		}
