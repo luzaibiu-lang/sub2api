@@ -301,9 +301,23 @@ func TestResolveCodexImportExpiryForNoRefreshTokenUsesEarlierRequestExpiry(t *te
 func TestCodexIdentityKeysPreferStrongIdentifiers(t *testing.T) {
 	keys := buildCodexIdentityKeys("acct-1", "user-1", "same@example.com", "token")
 	for _, key := range keys {
-		if strings.HasPrefix(key, "email:") {
-			t.Fatalf("strong identity should not include email fallback: %v", keys)
+		if strings.HasPrefix(key, "user:") || strings.HasPrefix(key, "email:") {
+			t.Fatalf("account identity should not include user/email fallback: %v", keys)
 		}
+	}
+
+	keys = buildCodexIdentityKeys("", "user-1", "same@example.com", "token")
+	hasUser := false
+	for _, key := range keys {
+		if key == "user:user-1" {
+			hasUser = true
+		}
+		if strings.HasPrefix(key, "email:") {
+			t.Fatalf("user identity should not include email fallback: %v", keys)
+		}
+	}
+	if !hasUser {
+		t.Fatalf("missing user identity fallback: %v", keys)
 	}
 
 	keys = buildCodexIdentityKeys("", "", "same@example.com", "token")
@@ -314,7 +328,17 @@ func TestCodexIdentityKeysPreferStrongIdentifiers(t *testing.T) {
 		}
 	}
 	if !hasEmail {
-		t.Fatalf("weak identity should include email fallback: %v", keys)
+		t.Fatalf("email identity should be used when account/user IDs are absent: %v", keys)
+	}
+}
+
+func TestCodexIdentityKeysDifferentAccountsDoNotCollideOnSameUser(t *testing.T) {
+	first := buildCodexIdentityKeys("acct-1", "user-1", "same@example.com", "token-1")
+	second := buildCodexIdentityKeys("acct-2", "user-1", "same@example.com", "token-2")
+	seen := map[string]int{}
+	markCodexIdentitySeen(seen, first, 1)
+	if index, ok := firstSeenCodexIdentity(seen, second); ok {
+		t.Fatalf("different chatgpt_account_id should not collide; collided with item %d", index)
 	}
 }
 
